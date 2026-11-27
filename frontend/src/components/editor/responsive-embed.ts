@@ -52,11 +52,14 @@ export function useResponsiveEmbedRef<T extends HTMLElement>() {
         );
         ro.observe(root);
         mo.observe(root, { childList: true, subtree: true });
+        const postReadiness = () => {
+          window.parent.postMessage(store.get(readinessAtom), "*");
+        };
         unsub?.();
-        unsub = store.sub(readinessAtom, () => {
-          const readiness = store.get(readinessAtom);
-          window.parent.postMessage(readiness, "*");
-        });
+        unsub = store.sub(readinessAtom, postReadiness);
+        // `sub` only reports changes: a notebook that finished before the
+        // parent said hello would otherwise never report "ready".
+        postReadiness();
       } else if (event.data === "bye") {
         mo.disconnect();
         ro.disconnect();
